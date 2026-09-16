@@ -163,6 +163,80 @@ Se debería ver algo así:
 
 <img width="1308" height="911" alt="image" src="https://github.com/user-attachments/assets/0c0282e6-c942-4d35-b4c5-549ce861c347" />
 
-# SKILL PARA ANTIGRAVITY (es lo que el grupo 2 usa) PARA TESTEAR EN COMBINACIÓN AL `GRAPH_REPORT.md` GENERADO ANTERIORMENTE
+# SKILL DE TESTING EN ANTIGRAVITY (Integración con `GRAPH_REPORT.md`)
 
-<img width="399" height="501" alt="images" src="https://github.com/user-attachments/assets/dd6b6e90-7b6b-4ef7-ac2e-072c0ba18ef2" />
+Esta parte de la guía explica cómo registrar y utilizar la **Skill de Testing** personalizada para Antigravity (supongo que con otros agentes funciona igual), diseñada para automatizar el diseño formal de pruebas (Sommerville Cap. 23 + Whittaker) combinando el mapa de arquitectura previo generado por Graphify.
+
+---
+
+### 1. ¿Qué es una Skill y por qué la usamos?
+
+Una **Skill** es un archivo de instrucciones especializadas (`.md` o `.yaml`) que le enseña al agente de IA **cómo y cuándo aplicar un estándar específico** en el proyecto.
+
+* **No es un programa descargable:** Es un archivo de texto estructurado con reglas de negocio y metodológicas.
+* **¿Por qué no pedirle las técnicas directamente en el chat?**  
+  Aunque la IA conoce la teoría general, sin una Skill no sabe **cuándo** ni **bajo qué reglas específicas del ERP** debe aplicarla. Definir la Skill garantiza respuestas consistentes y evita el desperdicio de tokens en prompts repetitivos o resultados incompletos.
+
+---
+
+### 2. Flujo de Trabajo Integrado (Graphify + Skill)
+
+El proceso de testing automatizado se ejecuta en 4 pasos estratégicos:
+
+1. **Mapeo:** Se genera el mapa de dependencias de la arquitectura con Graphify (`GRAPH_REPORT.md`).
+2. **Localización de Nodos:** Al solicitar un test, el agente no escanea todo el código fuente; consulta directamente el `GRAPH_REPORT.md` para ubicar los nodos críticos (*God Nodes*), controladores y servicios involucrados.
+3. **Aplicación de la Skill:** Con las dependencias identificadas, el agente activa la `testing_erp_skill` para seleccionar las técnicas formales (particiones de equivalencia, caminos estructurales, escenarios o guías de Whittaker) y definir los *stubs* o *mocks* necesarios.
+4. **Generación de Pruebas:** El agente redacta el archivo ejecutable de prueba (PHPUnit/Pest) enfocado en la lógica crítica sin agotar la ventana de contexto.
+
+---
+
+### 3. Diagnóstico: Verificar si la Skill está Activa
+
+Antes de crearla, podés consultar al agente en la terminal o chat:
+
+> *"¿Tenés activa alguna skill para generación y diseño formal de casos de prueba para el ERP?"*
+
+Si el agente responde que solo cuenta con sus herramientas base, procedemos a registrar la nueva Skill en el repositorio nosotros mismos de forma manual a través de la terminal del agente.
+
+---
+
+### 4. Creación e Integración de la Skill
+
+Para dar de alta la Skill en el proyecto, pegá el siguiente prompt en el chat de Antigravity para que el agente genere el archivo automáticamente con la estructura requerida:
+
+#### 📋 Plantilla / Prompt para pedir la creación de la Skill
+
+```text
+No tengo un archivo guardado para generar la skill, quiero que la diseñemos desde cero ahora mismo. Creá el archivo de la skill dentro de la ruta correspondiente del proyecto (.antigravity/skills/testing-erp.md) usando esta estructura exacta:
+
+---
+name: testing_erp_skill
+description: Usar esta skill cuando se pida generar, revisar o planificar casos de prueba de software (unitarios, de integración, de interfaz o de sistema) para el proyecto ERP. Cubre: distinción entre validación y prueba de defectos; alcance de componentes (funciones, clases, componentes compuestos) vs. sistema (integración, entrega, rendimiento); y las técnicas de diseño de casos: basadas en requerimientos, basadas en escenarios, diagramas de secuencia, particiones de equivalencia, pruebas estructurales/de caminos, guías de Whittaker para pruebas de defectos, y pruebas de interfaz (mal uso, no comprensión, errores temporales).
+---
+
+# Guía de Testing para ERP
+
+## 1. Enfoque del Test
+* **Validación:** Verificar que el sistema cumple los requerimientos del negocio (¿Construimos el sistema correcto?).
+* **Prueba de Defectos:** Diseñar casos para forzar fallos en la lógica o límites (¿Construimos el sistema correctamente?).
+
+## 2. Alcance por Niveles
+* **Componentes / Unitarias (PHPUnit/Pest):** Aislar la clase o método usando stubs/mocks de repositorios y servicios externos.
+* **Integración / Sistema:** Validar el flujo completo desde los endpoints de `routes/` hasta la persistencia en `database/` usando el mapa de `GRAPH_REPORT.md`.
+
+## 3. Técnicas de Diseño de Casos (Sommerville Cap. 23)
+
+### A. Pruebas de Sistema y Entrega (Validación)
+* **Basadas en Requerimientos:** Se enfocan en requerimientos del sistema que cruzan varios módulos para validar el cumplimiento funcional del ERP.
+* **Basadas en Escenarios:** Se aplican en la etapa de entrega para validar historias de usuario y casos de uso de extremo a extremo.
+* **Diagramas de Secuencia:** Técnica auxiliar para mapear la interacción entre objetos/servicios en integración y entrega, facilitando tanto la validación como la detección de defectos.
+
+### B. Pruebas de Componentes y Estructurales (Defectos y Mixto)
+* **Particiones de Equivalencia:** Se aplican tanto en componentes como en sistema. Las particiones válidas sirven para *validación* y las inválidas para *prueba de defectos* (valores límite, DTOs, campos numéricos).
+* **Estructurales / Pruebas de Caminos:** Enfocadas principalmente en componentes para prueba de defectos, garantizando cobertura de ramas `if/else`, excepciones y retornos de métodos.
+* **Guías de Whittaker (Captura de Defectos):** Aplicadas en la etapa de entrega para forzar errores en la interfaz mediante datos vacíos, formatos inválidos, desbordamiento de buffers, mal uso del usuario y errores temporales.
+```
+
+**¡Listo! Con esta integración podemos diseñar, ejecutar y auditar planes de prueba formales combinando nuestro criterio técnico con la ayuda de la IA. Además, nos permite verificar la ejecución mediante réplicas manuales selectivas, garantizando un flujo de trabajo riguroso con un consumo mínimo de tokens. Locura.**
+
+<img width="425" height="318" alt="image" src="https://github.com/user-attachments/assets/6c439984-7504-49b6-91fa-2ab07f4a61c3" />
